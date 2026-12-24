@@ -9,7 +9,7 @@
   button.style.cssText = "position:fixed;right:12px;top:8px;z-index:9999;background:#173c64;color:white;border:1px solid #79a6cc;border-radius:16px;padding:5px 12px;font:600 13px/1.4 system-ui;cursor:pointer;box-shadow:0 1px 5px #0003";
   document.body.append(button);
   const originals = new WeakMap();
-  const skip = "script,style,textarea,pre,code,[contenteditable],#wan-zh,[translate=no],.chatbot,.message,.gallery-item,svg";
+  const skip = "script,style,pre,code,[contenteditable],#wan-zh,[translate=no],.chatbot,.message,.gallery-item,svg";
   function translate(node, attr) {
     const raw = attr ? node.getAttribute(attr) : node.data;
     const saved = originals.get(node)?.[attr];
@@ -34,17 +34,20 @@
   }
   function visit(node) {
     if (node.nodeType === 3) {
-      if (node.parentElement && !node.parentElement.closest(skip)) translate(node,"");
+      if (node.parentElement && !node.parentElement.closest(skip + ",textarea")) translate(node,"");
     } else if (node.nodeType === 1 && !node.closest(skip)) {
       for (const key of ["placeholder","title","aria-label"]) {
         if (node.hasAttribute(key)) translate(node,key);
       }
-      for (const child of node.childNodes) visit(child);
+      if (!node.matches("textarea")) {
+        for (const child of node.childNodes) visit(child);
+      }
     }
   }
   // Selected labels live in input.value. Keep Gradio's value and search intact.
   const style = document.createElement("style");
   style.textContent = `
+    .wangp-lora-download-row > button::after { content: "下载" !important; }
     .secondary-wrap[data-wan-zh] > input[role=listbox] {
       -webkit-text-fill-color: transparent;
       caret-color: transparent;
@@ -103,6 +106,7 @@
   });
   function apply() {
     observer.disconnect();
+    style.disabled = !zh;
     button.textContent = zh ? "English" : "简体中文";
     button.title = zh ? "切换到英文" : "Switch to Simplified Chinese";
     visit(document.body);
@@ -123,5 +127,3 @@
   };
   apply();
 })();
-
-

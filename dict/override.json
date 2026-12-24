@@ -54,5 +54,7 @@
   "Prompts (each Paragraph of Prompt separated by an Empty Line will generate a new Video, # lines = comments)": "提示词（用空行分段，每段生成一个视频。以 # 开头的行是注释）",
   "Choose a Lora Preset or a Settings file in this List": "选择 LoRA 预设或设置文件",
   "Generate without using a Control Video": "不使用控制视频",
-  "Generate Video based on Soundtrack and Text Prompt (Soundtrack Kept)": "根据音轨和提示词生成视频（保留音轨）"
+  "Generate Video based on Soundtrack and Text Prompt (Soundtrack Kept)": "根据音轨和提示词生成视频（保留音轨）",
+  "Click to upload or drop files": "点击上传或将文件拖到此处",
+  "Enter Lora URL": "输入 LoRA 下载地址"
 }
