@@ -42,11 +42,54 @@
       for (const child of node.childNodes) visit(child);
     }
   }
+  // Selected labels live in input.value. Keep Gradio's value and search intact.
+  const style = document.createElement("style");
+  style.textContent = `
+    .secondary-wrap[data-wan-zh]:not(:focus-within) > input[role=listbox] {
+      -webkit-text-fill-color: transparent;
+    }
+    .secondary-wrap[data-wan-zh]:not(:focus-within)::after {
+      content: attr(data-wan-zh);
+      position: absolute;
+      inset-inline: var(--wan-zh-pad, 12px) 2.5em;
+      top: 50%;
+      transform: translateY(-50%);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--body-text-color, inherit);
+      pointer-events: none;
+    }`;
+  document.head.append(style);
+  function syncLabels() {
+    for (const input of document.querySelectorAll('.secondary-wrap > input[role="listbox"]')) {
+      const wrap = input.parentElement;
+      const label = zh && dict.get(input.value.trim());
+      if (!label) {
+        if (wrap.hasAttribute("data-wan-zh")) {
+          wrap.removeAttribute("data-wan-zh");
+          wrap.style.removeProperty("--wan-zh-pad");
+        }
+      } else if (wrap.getAttribute("data-wan-zh") !== label) {
+        wrap.style.setProperty("--wan-zh-pad", getComputedStyle(input).paddingLeft);
+        wrap.setAttribute("data-wan-zh", label);
+      }
+    }
+  }
+  let pending = false;
+  function scheduleLabels() {
+    if (!zh || pending) return;
+    pending = true;
+    requestAnimationFrame(() => { pending = false; syncLabels(); });
+  }
+  document.addEventListener("focusout", scheduleLabels);
+  document.addEventListener("change", scheduleLabels);
   const observer = new MutationObserver(records => {
+    scheduleLabels();
     for (const r of records) {
       if (r.type === "childList") r.addedNodes.forEach(visit);
       else if (r.type === "attributes") {
-        if (!r.target.closest(skip)) translate(r.target,r.attributeName);
+        if (r.attributeName !== "aria-expanded" && !r.target.closest(skip)) translate(r.target,r.attributeName);
       } else visit(r.target);
     }
   });
@@ -55,6 +98,7 @@
     button.textContent = zh ? "English" : "简体中文";
     button.title = zh ? "切换到英文" : "Switch to Simplified Chinese";
     visit(document.body);
+    syncLabels();
     // Gradio can derive aria-label from already translated label text.
     if (!zh) {
       for (const input of document.querySelectorAll('label input[aria-label]')) {
@@ -62,7 +106,7 @@
         if (dict.get(text) === input.getAttribute("aria-label")) input.setAttribute("aria-label", text);
       }
     }
-    if (zh) observer.observe(document.body,{subtree:true,childList:true,characterData:true,attributeFilter:["placeholder","title","aria-label"]});
+    if (zh) observer.observe(document.body,{subtree:true,childList:true,characterData:true,attributeFilter:["placeholder","title","aria-label","aria-expanded"]});
   }
   button.onclick = () => {
     zh = !zh;
