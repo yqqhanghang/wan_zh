@@ -45,10 +45,11 @@
   // Selected labels live in input.value. Keep Gradio's value and search intact.
   const style = document.createElement("style");
   style.textContent = `
-    .secondary-wrap[data-wan-zh]:not(:focus-within) > input[role=listbox] {
+    .secondary-wrap[data-wan-zh] > input[role=listbox] {
       -webkit-text-fill-color: transparent;
+      caret-color: transparent;
     }
-    .secondary-wrap[data-wan-zh]:not(:focus-within)::after {
+    .secondary-wrap[data-wan-zh]::after {
       content: attr(data-wan-zh);
       position: absolute;
       inset-inline: var(--wan-zh-pad, 12px) 2.5em;
@@ -82,6 +83,13 @@
     pending = true;
     requestAnimationFrame(() => { pending = false; syncLabels(); });
   }
+  // Typing replaces the hidden English selection rather than editing it in place.
+  document.addEventListener("beforeinput", ({target}) => {
+    if (target.matches('.secondary-wrap[data-wan-zh] > input[role="listbox"]')) target.select();
+  });
+  document.addEventListener("input", ({target}) => {
+    if (target.matches('.secondary-wrap > input[role="listbox"]')) scheduleLabels();
+  });
   document.addEventListener("focusout", scheduleLabels);
   document.addEventListener("change", scheduleLabels);
   const observer = new MutationObserver(records => {
